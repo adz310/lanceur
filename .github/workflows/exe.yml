@@ -11,7 +11,21 @@ jobs:
           python-version: "3.12"
       - run: pip install pyinstaller
       - run: pyinstaller --onefile --windowed --name Lanceur lanceur.py
+      - name: Ajouter RetroArch
+        run: |
+          curl.exe -fL -o ra.7z https://buildbot.libretro.com/stable/1.22.2/windows/x86_64/RetroArch.7z
+          if ($LASTEXITCODE) { exit 1 }
+          7z x ra.7z -ora
+          $exe = Get-ChildItem ra -Recurse -Filter retroarch.exe | Select-Object -First 1
+          Copy-Item $exe.DirectoryName dist/RetroArch -Recurse
+          New-Item -ItemType Directory -Force dist/RetroArch/cores
+          foreach ($c in "nestopia","mgba","bsnes","blastem") {
+            curl.exe -fL -o "$c.zip" "https://buildbot.libretro.com/nightly/windows/x86_64/latest/$($c)_libretro.dll.zip"
+            if ($LASTEXITCODE) { exit 1 }
+            7z x "$c.zip" -odist/RetroArch/cores -y
+          }
+          "RetroArch et ses cores sont des logiciels libres. Sources : https://github.com/libretro" | Out-File dist/LICENCES.txt -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
           name: Lanceur
-          path: dist/Lanceur.exe
+          path: dist/
